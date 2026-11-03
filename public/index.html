@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My Try-On Mirror</title>
+<style>
+  :root {
+    --bg: #14110f; --panel: #1e1a17; --line: #3a322c; --text: #f1ebe4;
+    --muted: #a39a90; --accent: #7ee0c3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 20px 28px; border-bottom: 1px solid var(--line); display: flex; align-items: baseline; gap: 14px; }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  header span { color: var(--muted); font-size: 14px; }
+  main { display: grid; grid-template-columns: 320px 1fr; gap: 24px; padding: 24px 28px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  button {
+    background: var(--accent); color: #0c1f19; border: 0; border-radius: 8px;
+    padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%;
+  }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); margin-top: 8px; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #drop {
+    border: 2px dashed var(--line); border-radius: 10px; min-height: 190px;
+    display: grid; place-items: center; text-align: center; color: var(--muted);
+    font-size: 14px; padding: 12px; cursor: pointer; transition: border-color .15s;
+  }
+  #drop.over { border-color: var(--accent); color: var(--text); }
+  #drop img { max-width: 100%; max-height: 240px; border-radius: 6px; }
+  textarea {
+    width: 100%; min-height: 90px; margin-top: 8px; background: #120f0d; color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 10px; font: inherit; font-size: 13px; resize: vertical;
+  }
+  label.small { font-size: 12px; color: var(--muted); display: block; margin-top: 10px; }
+  .stack > * + * { margin-top: 16px; }
+  .videos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
+  @media (max-width: 700px) { .videos { grid-template-columns: 1fr; } }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  video { width: 100%; aspect-ratio: 16/9; background: #000; border-radius: 10px; display: block; object-fit: cover; }
+  #status { margin-top: 14px; font-size: 13px; color: var(--muted); min-height: 18px; line-height: 1.5; }
+  #status.error { color: #ff9a8a; }
+</style>
+</head>
+<body>
+<header>
+  <h1>My Try-On Mirror</h1>
+  <span>Pick a garment, start the mirror, see it on you live.</span>
+</header>
+
+<main>
+  <div class="stack">
+    <section class="panel">
+      <h2>1. Garment</h2>
+      <div id="drop" tabindex="0">Drop a clothing image here<br />or click to choose a file</div>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+      <label class="small" for="prompt">Describe it (helps a lot)</label>
+      <textarea id="prompt" placeholder="Substitute the current top with a red floral summer dress with thin straps"></textarea>
+    </section>
+
+    <section class="panel">
+      <h2>2. Mirror</h2>
+      <button id="start">Start mirror</button>
+      <button id="apply" class="secondary" disabled>Apply garment</button>
+      <button id="stop" class="secondary" disabled>Stop</button>
+      <div id="status"></div>
+    </section>
+  </div>
+
+  <section class="videos">
+    <figure>
+      <figcaption>You (camera)</figcaption>
+      <video id="local" autoplay muted playsinline></video>
+    </figure>
+    <figure>
+      <figcaption>Try-on result</figcaption>
+      <video id="remote" autoplay playsinline></video>
+    </figure>
+  </section>
+</main>
+
+<script type="module">
+  import { createDecartClient, models } from "https://esm.sh/@decartai/sdk";
+
+  const $ = (id) => document.getElementById(id);
+  const drop = $("drop"), fileInput = $("file"), promptEl = $("prompt");
+  const startBtn = $("start"), applyBtn = $("apply"), stopBtn = $("stop");
+  const localVideo = $("local"), remoteVideo = $("remote"), statusEl = $("status");
+
+  let garmentFile = null;
+  let realtimeClient = null;
+  let stream = null;
+  let starting = false;
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.className = isError ? "error" : "";
+  }
+
+  // ---- Garment picking ----
+  function showGarment(file) {
+    garmentFile = file;
+    const url = URL.createObjectURL(file);
+    drop.innerHTML = `<img src="${url}" alt="Selected garment" />`;
+  }
+
+  drop.addEventListener("click", () => fileInput.click());
+  drop.addEventListener("keydown", (e) => { if (e.key === "Enter") fileInput.click(); });
+  fileInput.addEventListener("change", () => fileInput.files[0] && showGarment(fileInput.files[0]));
+
+  ["dragenter", "dragover"].forEach((t) =>
+    drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); })
+  );
+  ["dragleave", "drop"].forEach((t) =>
+    drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); })
+  );
+
+  drop.addEventListener("drop", async (e) => {
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) return showGarment(file);
+
+    // Dragged straight from a website: we only get a URL, so try to download it.
+    const url = e.dataTransfer.getData("text/uri-list") || e.dataTransfer.getData("text/plain");
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      showGarment(new File([blob], "garment.jpg", { type: blob.type || "image/jpeg" }));
+    } catch {
+      setStatus("That site blocks direct dragging. Save the image first, then drop the file here.", true);
+    }
+  });
+
+  // Paste an image with Ctrl+V
+  window.addEventListener("paste", (e) => {
+    const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+    if (item) showGarment(item.getAsFile());
+  });
+
+  // ---- Mirror ----
+  async function getToken() {
+    const res = await fetch("/api/tokens", { method: "POST" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Could not get a token. Check your key in .env");
+    return data.apiKey;
+  }
+
+  function explainEnd(reason) {
+    const messages = {
+      session_limit: "Another session is still open on your account. Close other tabs using the mirror, wait about a minute, then press Start mirror once.",
+      insufficient_credits: "Your Decart credits ran out. Check your balance at platform.decart.ai.",
+      policy_violation: "Decart ended the session for a policy reason.",
+      moderation_violation: "Decart ended the session because of content moderation.",
+    };
+    return messages[reason] || `Session ended (${reason}).`;
+  }
+
+  async function applyGarment() {
+    if (!realtimeClient) return;
+    const prompt = promptEl.value.trim();
+    if (!garmentFile && !prompt) return setStatus("Add a garment image or a description first.", true);
+
+    // set() replaces the whole state, so always send everything we want to keep.
+    const state = {};
+    if (prompt) { state.prompt = prompt; state.enhance = false; }
+    if (garmentFile) state.image = garmentFile;
+    await realtimeClient.set(state);
+    setStatus("Garment applied.");
+  }
+
+  function stopCamera() {
+    stream?.getTracks().forEach((t) => t.stop());
+    stream = null;
+    localVideo.srcObject = null;
+  }
+
+  function closeSession() {
+    try { realtimeClient?.disconnect(); } catch {}
+    realtimeClient = null;
+    stopCamera();
+    remoteVideo.srcObject = null;
+    startBtn.disabled = false;
+    applyBtn.disabled = stopBtn.disabled = true;
+  }
+
+  // Close the session when the page is refreshed or the tab is closed,
+  // so it does not stay open on your account.
+  window.addEventListener("beforeunload", () => {
+    try { realtimeClient?.disconnect(); } catch {}
+  });
+
+  startBtn.addEventListener("click", async () => {
+    if (starting) return;
+    starting = true;
+    startBtn.disabled = true;
+    setStatus("Starting camera...");
+    try {
+      const model = models.realtime("lucy-vton-latest");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { frameRate: model.fps, width: model.width, height: model.height },
+      });
+      localVideo.srcObject = stream;
+
+      setStatus("Connecting to the try-on model...");
+      const token = await getToken();
+      const client = createDecartClient({ apiKey: token });
+
+      // retries: 0 = connect only once, so attempts do not pile up.
+      realtimeClient = await client.realtime.connect(stream, {
+        model,
+        mirror: "auto",
+        retries: 0,
+        onRemoteStream: (edited) => { remoteVideo.srcObject = edited; },
+      });
+
+      realtimeClient.on?.("sessionEnded", ({ reason } = {}) => {
+        setStatus(explainEnd(reason), true);
+        closeSession();
+      });
+      realtimeClient.on?.("error", (err) => {
+        console.error("Decart error:", err);
+        setStatus("Error: " + String(err?.message || err), true);
+      });
+      realtimeClient.on?.("connectionChange", (state) => console.log("Connection:", state));
+
+      applyBtn.disabled = false;
+      stopBtn.disabled = false;
+      setStatus("Connected. Pick a garment and press Apply.");
+      if (garmentFile || promptEl.value.trim()) await applyGarment();
+    } catch (err) {
+      console.error(err);
+      stopCamera();
+      startBtn.disabled = false;
+      setStatus(
+        "Could not connect: " + String(err.message || err) +
+        "\nClose other tabs using the mirror, wait about a minute, then press Start mirror once.",
+        true
+      );
+    } finally {
+      starting = false;
+    }
+  });
+
+  applyBtn.addEventListener("click", () =>
+    applyGarment().catch((e) => setStatus(String(e.message || e), true))
+  );
+
+  stopBtn.addEventListener("click", () => {
+    closeSession();
+    setStatus("Stopped.");
+  });
+</script>
+</body>
+</html>
