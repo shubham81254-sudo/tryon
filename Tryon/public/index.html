@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TRYON. — Find your next vibe</title>
+<meta name="color-scheme" content="light dark" />
+<script>try{const saved=localStorage.getItem('tryon-theme');document.documentElement.dataset.theme=saved==='dark'||saved==='light'?saved:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{document.documentElement.dataset.theme=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}</script>
+<link rel="stylesheet" href="sss.css" />
+<script src="theme.js" defer></script>
+</head>
+<body>
+<div class="announcement"><span>YOUR CLOTHES. YOUR RULES.</span><span>THE PERSONAL TRY-ON STUDIO</span></div>
+<header class="site-nav">
+  <nav aria-label="Main navigation"><a href="#studio">THE STUDIO</a><a href="#wardrobe">WARDROBE</a></nav>
+  <a href="#" class="wordmark" aria-label="TRYON home">TRYON<span>.</span></a>
+  <nav aria-label="Quick links"><a href="#photos">MY PHOTOS <span aria-hidden="true">↗</span></a><a href="#apiSettings">API SETTINGS</a></nav>
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z"/></svg><svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span id="themeLabel">Dark mode</span></button>
+</header>
+<a class="skip-link" href="#studio">Skip to the studio</a>
+<section class="fashion-hero" aria-labelledby="heroTitle">
+  <div class="hero-note">STYLE THAT<br>MOVES<br>WITH YOU.<span></span></div>
+  <h1 id="heroTitle">TRYON</h1>
+  <img class="hero-model" src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&amp;fit=crop&amp;w=1400&amp;q=85" alt="Monochrome street-style fashion editorial" fetchpriority="high" />
+  <div class="hero-actions"><a href="#studio" class="editorial-button">FIND YOUR FIT <span>↗</span></a><a href="#wardrobe" class="text-link">OPEN YOUR WARDROBE</a></div>
+  <div class="hero-edition">NO DRESS CODE.<br>JUST YOUR VIBE.<span>EST. 2026 — VOL. 01</span></div>
+</section>
+<section class="how-strip" aria-label="How it works">
+  <a href="#drop"><span class="step-number">01</span><div><h2>PICK YOUR PIECE</h2><p>That jacket you've been thinking about.</p><span class="strip-link">ADD A GARMENT ↗</span></div></a>
+  <a href="#studio"><span class="step-number">02</span><div><h2>MAKE IT YOURS</h2><p>Your camera. A whole new perspective.</p><span class="strip-link">OPEN THE MIRROR ↗</span></div></a>
+  <a href="#photos"><span class="step-number">03</span><div><h2>KEEP THE MOMENT</h2><p>A good look deserves a little permanence.</p><span class="strip-link">YOUR PHOTOS ↗</span></div></a>
+</section>
+<section class="season-editorial" aria-labelledby="seasonTitle">
+  <div class="season-copy"><span class="eyebrow">YOUR EVERYDAY, REMIXED</span><h2 id="seasonTitle">NEW<br>VIBES.</h2><p>A different fit.<br>A different side of you.</p><a class="editorial-button" href="#studio">TRY SOMETHING NEW <span aria-hidden="true">&#8599;</span></a></div>
+  <div class="season-image" role="img" aria-label="Black and white fashion portrait"></div>
+</section>
+<div class="values-strip" aria-label="Studio features"><span><b>01 / YOUR STYLE</b>Wear what feels like you.</span><span><b>02 / YOUR MIRROR</b>Try a new perspective.</span><span><b>03 / YOUR ROTATION</b>Keep your favourites close.</span><span><b>04 / YOUR MOMENT</b>Save the fit check.</span></div>
+<div class="studio-intro" id="studio"><div><span class="eyebrow">THE FIT CHECK, REIMAGINED</span><h2>NEW LOOK.<br>SAME YOU.</h2></div><div class="studio-description"><p id="tagline">Pick a garment and see it on you.</p><span id="provider" class="pill hidden"></span></div></div>
+
+<main>
+  <div class="stack">
+
+    <details class="panel api-settings" id="apiSettings">
+      <summary>Live connection <span>+</span></summary>
+      <label class="small" for="apiKey">iKawn API key</label>
+      <input id="apiKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your iKawn API key" />
+      <button id="useKey" class="secondary" type="button">Use this key</button>
+      <button id="clearKey" class="secondary" type="button">Use hosted key</button>
+      <p id="keyStatus" class="tips" role="status">Using the hosted key, if configured.</p>
+      <p class="tips">Your key stays in this tab's memory and is sent securely to the Tryon server to create a live session. It is not saved after you close or refresh this page.</p>
+    </details>
+
+    <section class="panel">
+      <h2><span class="section-index">01 /</span> THE PIECE</h2>
+      <div id="drop" tabindex="0"><span class="upload-plus" aria-hidden="true">+</span><strong>DROP YOUR NEXT LOOK.</strong><span>Choose an image or paste with Ctrl+V</span></div>
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+      <div id="promptBlock">
+        <label class="small" for="prompt">THE DETAILS</label>
+        <textarea id="prompt" placeholder="An oversized charcoal jacket, relaxed fit…"></textarea>
+        <label class="check" id="enhanceLabel"><input type="checkbox" id="enhance" checked /> Auto-improve my description</label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="controlsTitle">2. Mirror</h2>
+
+      <div id="liveControls">
+        <button id="start">Start mirror</button>
+        <button id="apply" class="secondary" disabled>Apply garment</button>
+        <button id="stop" class="secondary" disabled>Stop</button>
+      </div>
+
+      <div id="photoControls" class="hidden">
+        <button id="pTry">Try it on</button>
+        <button id="pStart" class="secondary">Start camera</button>
+        <button id="pShot" class="secondary" disabled>Take my photo</button>
+        <button id="pUpload" class="secondary">Upload my photo</button>
+        <input id="personFile" type="file" accept="image/png,image/jpeg,image/webp" hidden />
+        <button id="pStop" class="secondary" disabled>Stop camera</button>
+        <div id="personWrap" class="hidden">
+          <p class="small">Your photo</p>
+          <img id="personThumb" alt="Your photo" />
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="timer">Photo timer</label>
+        <select id="timer">
+          <option value="0">Off</option>
+          <option value="3" selected>3 seconds</option>
+          <option value="5">5 seconds</option>
+        </select>
+      </div>
+
+      <button id="selfie" class="secondary hidden" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        Take selfie
+      </button>
+
+      <div id="status"></div>
+      <p class="tips" id="tips"></p>
+    </section>
+  </div>
+
+  <section>
+    <div class="videos">
+      <figure>
+        <figcaption>You (camera)</figcaption>
+        <video id="local" autoplay muted playsinline></video>
+      </figure>
+
+      <figure>
+        <figcaption>Try-on result</figcaption>
+        <div class="stage" id="stage">
+          <video id="remote" autoplay playsinline></video>
+          <img id="resultImg" class="result hidden" alt="Try-on result" />
+          <div id="placeholder">Your try-on will appear here.</div>
+          <div id="busy" class="hidden"><div><span class="spin"></span><span id="busyText">Creating your try-on...</span></div></div>
+          <div id="count" aria-live="assertive"></div>
+          <div id="flash"></div>
+          <div id="toast" role="status"></div>
+          <div class="overlay">
+            <button class="ov hidden" id="selfie2" disabled>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Selfie
+            </button>
+            <button class="ov" id="full"></button>
+          </div>
+        </div>
+      </figure>
+    </div>
+
+    <section class="panel gallery" id="photos">
+      <h2><span class="section-index">03 /</span> THE KEEPERS</h2>
+      <div id="shots"><span class="empty">No photos yet.</span></div>
+    </section>
+    <section class="panel collection-panel" id="wardrobe">
+      <div class="collection-heading"><div><span class="eyebrow">THE ROTATION</span><h2>Digital wardrobe</h2></div><span id="collectionCount" class="pill">Your collection</span></div>
+      <p class="tips">Garments stay in this browser on this device. Download a backup before clearing browser data.</p>
+      <p id="collectionStatus" class="collection-status" role="status" aria-live="polite">Opening your collection…</p>
+      <div id="wardrobeView">
+        <div class="collection-form">
+          <label>Garment name<input id="garmentName" maxlength="60" placeholder="My favourite jacket" /></label>
+          <label>Category<select id="garmentCategory"><option>Top</option><option>Bottom</option><option>Dress</option><option>Outerwear</option><option>Other</option></select></label>
+          <button id="saveGarment" type="button">Save selected garment</button>
+        </div>
+        <label class="small" for="wardrobeFilter">Filter wardrobe</label>
+        <select id="wardrobeFilter"><option>All</option><option>Top</option><option>Bottom</option><option>Dress</option><option>Outerwear</option><option>Other</option></select>
+        <div id="wardrobeGrid" class="collection-grid"></div>
+      </div>
+    </section>
+  </section>
+</main>
+<footer><a class="wordmark" href="#">TRYON.</a><p>Wear what feels like you.</p><a href="#studio">BACK TO THE STUDIO ↗</a><span>YOUR PERSONAL STYLE SPACE · 2026</span></footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
